@@ -16,7 +16,33 @@ def convertJsonCalalogToCSV(cat:dict) -> str:
 
     #Phase 2.1 : Header CSV file
     csv = csvCol = csvVal = ""
-    oHeader = cat["headerFile"]
+    
+    # Check if headerFile exists, if not create default headers from first item
+    if not "headerFile" in cat:
+        if len(cat) > 0:
+            # Get the first non-header item to determine structure
+            sample_item = None
+            for key, val in cat.items():
+                if isinstance(val, dict) and key != "headerFile":
+                    sample_item = val
+                    break
+            
+            if sample_item:
+                # Create a default header structure from the first item
+                oHeader = {"srcFile": {"srcFileName": "unknown", "srcFileDate": "", "srcFileSize": ""}}
+                for key in sample_item.keys():
+                    if isinstance(sample_item[key], dict):
+                        oHeader[key] = sample_item[key]
+                    else:
+                        oHeader[key] = {"value": str(sample_item[key])}
+            else:
+                oHeader = {"srcFile": {"srcFileName": "unknown", "srcFileDate": "", "srcFileSize": ""}}
+        else:
+            oHeader = {"srcFile": {"srcFileName": "unknown", "srcFileDate": "", "srcFileSize": ""}}
+    else:
+        oHeader = cat["headerFile"]
+
+    # Generate CSV headers
     for key,val in oHeader.items():
         if isinstance(val, dict):
             for key2,val2 in val.items():
@@ -24,20 +50,18 @@ def convertJsonCalalogToCSV(cat:dict) -> str:
                 if isinstance(val2, str):
                     val2 = val2.replace(chr(34), chr(39))
                 if isinstance(val2, dict):
-                    val2 = json.dumps(val2, ensure_ascii=False)
-                    csvVal += '{0};'.format(val2)
+                    for key3,val3 in val2.items():
+                        if isinstance(val3, str):
+                            val3 = val3.replace(chr(34), chr(39))
+                        csvVal += '"{0}";'.format(val3)
                 else:
                     csvVal += '"{0}";'.format(val2)
         else:
             csvCol += '"{0}";'.format(key)
             if isinstance(val, str):
                 val = val.replace(chr(34), chr(39))
-            if isinstance(val, dict):
-                val = json.dumps(val, ensure_ascii=False)
-                csvVal += '{0};'.format(val)
-            else:
-                csvVal += '"{0}";'.format(val)
-    csv = "<Header file>\n{0}\n{1}\n\n<Content>\n".format(csvCol, csvVal)
+            csvVal += '"{0}";'.format(val)
+    csv = csvCol[:-1] + "\n" + csvVal[:-1] + "\n"
 
     #Phase 2.2 : Construct a global index on columns (collect all columns in contents for complete header of CSV file...)
     #oCols avec initialisation d'une table d'index avec imposition de l'ordonnancement de colonnes choisies

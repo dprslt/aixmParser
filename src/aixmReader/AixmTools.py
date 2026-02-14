@@ -457,14 +457,19 @@ class AixmTools:
         if clockwiseArc and (start_angle < stop_angle):
             start_angle = start_angle+360
         if (not clockwiseArc) and (stop_angle < start_angle):
-            stop_angle  = stop_angle+360
+            stop_angle = stop_angle+360
 
-        g  = []
+        g = []
         numsegments = self._getNbrSegment(radius)
         angles = np.linspace(start_angle, stop_angle, numsegments)
-        polygon = geog.propagate(Pcenter, angles, radius)
-        ##   #print(json.dumps(mapping(Polygon(polygon))))
-        ##   #print(json.dumps(mapping(LineString(polygon))))
+        
+        # Convert Point object to array of [lat, lon]
+        center_coords = np.array([Pcenter.x, Pcenter.y])
+        
+        # Generate the arc points
+        polygon = geog.propagate(center_coords, angles, radius)
+        
+        # Convert to the required format with proper rounding
         for o in polygon:
             g.append([round(o[0],self.oCtrl.geojsonDigitOptimize), round(o[1],self.oCtrl.geojsonDigitOptimize)])
 
